@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, Plus, Trash2, Upload, Save, Grid, Edit2, Check, X, Archive, Image as ImageIcon } from 'lucide-react';
+import { Download, Plus, Trash2, Upload, Save, Grid, Edit2, Check, X, Archive, Image as ImageIcon, Film, Trophy, Tv } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
+import MoviesManager from './MoviesManager';
+import DramaManager from './DramaManager';
 
 const BulkContentManager = () => {
+  const [activeTab, setActiveTab] = useState('sports');
   const [namesList, setNamesList] = useState('');
   const [contentMode, setContentMode] = useState('short_extended');
   const [extensionPrefix, setExtensionPrefix] = useState('ShortMD');
@@ -469,10 +472,10 @@ const BulkContentManager = () => {
   };
 
   useEffect(() => {
-    if (tableRef.current) {
+    if (activeTab === 'sports' && tableRef.current) {
       setTableScrollWidth(tableRef.current.scrollWidth);
     }
-  }, [contentData, columnWidths]);
+  }, [contentData, columnWidths, activeTab]);
 
   const handleTopScroll = (e) => {
     if (isSyncingScroll.current) { isSyncingScroll.current = false; return; }
@@ -526,78 +529,126 @@ const BulkContentManager = () => {
   };
 
   const GridView = () => (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-800">All Saved Sheets</h1>
+    <div>
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-gray-800">All Saved Sheets</h2>
+        <button onClick={() => setViewMode('form')}
+          className="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition">
+          Back to Form
+        </button>
+      </div>
+
+      {savedSheets.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-md p-12 text-center">
+          <p className="text-gray-500 text-lg">No saved sheets yet</p>
           <button onClick={() => setViewMode('form')}
-            className="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition">
-            Back to Form
+            className="mt-4 bg-blue-600 text-white py-2 px-6 rounded-md hover:bg-blue-700 transition">
+            Create Your First Sheet
           </button>
         </div>
-
-        {savedSheets.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-md p-12 text-center">
-            <p className="text-gray-500 text-lg">No saved sheets yet</p>
-            <button onClick={() => setViewMode('form')}
-              className="mt-4 bg-blue-600 text-white py-2 px-6 rounded-md hover:bg-blue-700 transition">
-              Create Your First Sheet
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {savedSheets.map((sheet) => (
-              <div key={sheet.name} onClick={() => loadSheet(sheet.name)}
-                className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer">
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <h3 className="text-xl font-bold text-gray-800 break-words flex-1">{sheet.name}</h3>
-                    <button onClick={(e) => deleteSheet(sheet.name, e)}
-                      className="text-red-600 hover:text-red-800 ml-2" title="Delete">
-                      <Trash2 size={18} />
-                    </button>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {savedSheets.map((sheet) => (
+            <div key={sheet.name} onClick={() => loadSheet(sheet.name)}
+              className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer">
+              <div className="p-6">
+                <div className="flex justify-between items-start mb-4">
+                  <h3 className="text-xl font-bold text-gray-800 break-words flex-1">{sheet.name}</h3>
+                  <button onClick={(e) => deleteSheet(sheet.name, e)}
+                    className="text-red-600 hover:text-red-800 ml-2" title="Delete">
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Items:</span>
+                    <span className="font-semibold text-gray-800">{sheet.data.length}</span>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600">Items:</span>
-                      <span className="font-semibold text-gray-800">{sheet.data.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600">Last Modified:</span>
-                      <span className="font-semibold text-gray-800">
-                        {new Date(sheet.timestamp).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-4 pt-4 border-t border-gray-200">
-                    <button className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition">
-                      Open Sheet
-                    </button>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Last Modified:</span>
+                    <span className="font-semibold text-gray-800">
+                      {new Date(sheet.timestamp).toLocaleDateString()}
+                    </span>
                   </div>
                 </div>
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <button className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition">
+                    Open Sheet
+                  </button>
+                </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
-
-  if (viewMode === 'grid') return <GridView />;
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
           <h1 className="text-3xl font-bold text-gray-800">Bulk Content Manager</h1>
-          <div className="flex gap-2">
-            <button onClick={createNewSheet}
-              className="bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition flex items-center gap-2">
-              <Plus size={18} />New Sheet
+          <div className="inline-flex rounded-lg bg-white p-1 shadow-sm border border-gray-200">
+            <button
+              onClick={() => setActiveTab('sports')}
+              className={`px-4 py-2 rounded-md text-sm font-semibold transition flex items-center gap-2 ${
+                activeTab === 'sports'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Trophy size={16} />Sports / Highlights
             </button>
-            <button onClick={() => setViewMode('grid')}
-              className="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition flex items-center gap-2">
-              <Grid size={18} />View All Sheets
+            <button
+              onClick={() => setActiveTab('movies')}
+              className={`px-4 py-2 rounded-md text-sm font-semibold transition flex items-center gap-2 ${
+                activeTab === 'movies'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Film size={16} />Movies
+            </button>
+            <button
+              onClick={() => setActiveTab('drama')}
+              className={`px-4 py-2 rounded-md text-sm font-semibold transition flex items-center gap-2 ${
+                activeTab === 'drama'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Tv size={16} />Drama
+            </button>
+          </div>
+        </div>
+
+        <div className={activeTab === 'movies' ? '' : 'hidden'}>
+          <MoviesManager isActive={activeTab === 'movies'} />
+        </div>
+
+        <div className={activeTab === 'drama' ? '' : 'hidden'}>
+          <DramaManager isActive={activeTab === 'drama'} />
+        </div>
+
+        <div className={activeTab === 'sports' ? '' : 'hidden'}>
+          {viewMode === 'grid' ? (
+            <GridView />
+          ) : (
+            <>
+              <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
+                <div className="flex items-center gap-2 text-gray-700">
+                  <Trophy size={22} className="text-blue-600" />
+                  <span className="text-lg font-semibold">Sports &amp; Highlights Builder</span>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={createNewSheet}
+                    className="bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition flex items-center gap-2">
+                    <Plus size={18} />New Sheet
+                  </button>
+                  <button onClick={() => setViewMode('grid')}
+                    className="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition flex items-center gap-2">
+                    <Grid size={18} />View All Sheets
             </button>
             <div className="relative">
               <button onClick={() => setShowSheetMenu(!showSheetMenu)}
@@ -994,6 +1045,9 @@ const BulkContentManager = () => {
             )}
           </div>
         )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
